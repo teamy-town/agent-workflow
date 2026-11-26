@@ -139,8 +139,18 @@ export function nodeReadsWorkspace(disallowedTools: unknown): boolean {
   return !WORKSPACE_READ_TOOLS.every((t) => denied.has(t));
 }
 
+// A plain heading: an "override / takes precedence" banner made models treat the
+// project's own notes as injected text and ignore them.
+export const RUN_INSTRUCTIONS_HEADING = 'INSTRUCTIONS FOR THIS RUN';
+
+/** The block a node's run instructions are rendered in — one rendering for every invoke path. PURE. */
+export function runInstructionsBlock(text: string): string {
+  const rule = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+  return `${rule}\n${RUN_INSTRUCTIONS_HEADING}\n${rule}\n\n${text}`;
+}
+
 /**
- * The text a node's PRIORITY OVERRIDE block carries, from its per-run node
+ * The text a node's run-instructions block carries, from its per-run node
  * config — ONE function, both invokeAgent paths (this engine and @zibby/core's).
  *
  *   extraPromptInstructions — the operator's saved per-node prompt override.
@@ -663,12 +673,7 @@ export async function invokeAgent(prompt, context: any = {}, options: any = {}) 
 
   const extraInstructions = nodeOverrideInstructions(stateView._currentNodeConfig, { disallowedTools: finalOptions.disallowedTools });
   if (extraInstructions) {
-    add('operator override', `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PRIORITY OVERRIDE — THE FOLLOWING INSTRUCTIONS TAKE PRECEDENCE OVER ALL PREVIOUS CONTENT
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-${extraInstructions}
-`);
+    add('operator override', `\n\n${runInstructionsBlock(extraInstructions)}\n`);
   }
 
   logger.debug(`[workflow] prompt length: ${enrichedPrompt.length} chars`);

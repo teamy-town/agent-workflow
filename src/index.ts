@@ -119,7 +119,7 @@ export { validateStoreDefs, STORE_NAME_REGEX } from './stores.js';
 
 // Agent strategy system
 export { AgentStrategy } from './agents/base.js';
-export { registerStrategy, listStrategies, getAgentStrategy, prepareAgentStrategy, invokeAgent, prepareInvocationOptions, resolveInvocationModel, nodeOwnAgent, requireNodeModel, resolveInvocationExtras, declaredInvocationSkills, refuseUnloadablePlugins, resolveInvocationEffort, EFFORT_LEVELS, normalizeEffort, DEFAULT_EFFORT_CEILING, effortCeiling, clampEffort, nodeOverrideInstructions, nodeReadsWorkspace, WORKSPACE_READ_TOOLS } from './strategy-registry.js';
+export { registerStrategy, listStrategies, getAgentStrategy, prepareAgentStrategy, invokeAgent, prepareInvocationOptions, resolveInvocationModel, nodeOwnAgent, requireNodeModel, resolveInvocationExtras, declaredInvocationSkills, refuseUnloadablePlugins, resolveInvocationEffort, EFFORT_LEVELS, normalizeEffort, DEFAULT_EFFORT_CEILING, effortCeiling, clampEffort, nodeOverrideInstructions, runInstructionsBlock, RUN_INSTRUCTIONS_HEADING, nodeReadsWorkspace, WORKSPACE_READ_TOOLS } from './strategy-registry.js';
 export type { InvocationOptions, PrepareInvocationOptionsInput, PrepareInvocationOptionsHook } from './strategy-registry.js';
 
 export { RUN_DEADLINE_ENV, RUN_LIMIT_MS_ENV, RUN_END_NOTICE_LEAD_MS, RUN_FINALIZE_GRACE_MS, RUN_HANDOVER_WINDOW_MS, RUN_OVER_LIMIT_NOTICE_OFFSETS_MS, RUN_HARD_STOP_AFTER_DEADLINE_MS, runDeadline, runStopAt, runPastLimit, clockTime, runDeadlineSentence, runTimeNotice, singleCommandCapMs } from './run-deadline.js';

@@ -232,7 +232,7 @@ describe('strategy-registry', () => {
 
       expect(captured).toContain('base prompt');
       expect(captured).toContain('OVERRIDE_X');
-      expect(captured).toContain('PRIORITY OVERRIDE');
+      expect(captured).toContain('INSTRUCTIONS FOR THIS RUN');
     });
 
     it('the platform workspace text follows the NODE\'s deny list: rendered for a node that reads files, dropped for one that cannot', async () => {
@@ -251,7 +251,7 @@ describe('strategy-registry', () => {
 
       // Only the platform text and a node with no file access → no block at all.
       await invokeAgent('base', { preferredAgent: 'alpha', state: { _currentNodeConfig: { workspaceInstructions: 'CHECKOUT' } } }, { disallowedTools: ['Bash', 'Read', 'Grep', 'Glob'], model: 'test-model' });
-      expect(captured).not.toContain('PRIORITY OVERRIDE');
+      expect(captured).not.toContain('INSTRUCTIONS FOR THIS RUN');
 
       // Fail-open: no declaration, or a partial one, still reads the checkout.
       expect(nodeOverrideInstructions({ workspaceInstructions: 'W' }, {})).toBe('W');
@@ -289,7 +289,7 @@ describe('strategy-registry', () => {
 
       expect(captured).toContain('base prompt');
       expect(captured).toContain('OVERRIDE_VIA_INSTANCE');
-      expect(captured).toContain('PRIORITY OVERRIDE');
+      expect(captured).toContain('INSTRUCTIONS FOR THIS RUN');
     });
 
     it('resolves model from node-level models config first', async () => {

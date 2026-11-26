@@ -723,7 +723,7 @@ export async function runInProcessSubgraph(workflowName, options: any = {}) {
   // prompt` / MCP). On a cold-start run the runner (cli run.js) seeds
   // `state.nodeConfigs` from the per-run sources payload and the engine
   // overlays it per node (graph.js `_currentNodeConfig` → strategy-registry
-  // PRIORITY OVERRIDE). The in-process path has no per-run payload, so the
+  // run-instructions block). The in-process path has no per-run payload, so the
   // begin endpoint returns the row's overrides and we seed the same key
   // here — WITHOUT this, a brick's saved custom prompt silently doesn't
   // apply when it runs as an in-process child of a wrapper. Older backends
