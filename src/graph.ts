@@ -18,6 +18,7 @@ import { Node } from './node.js';
 import { preferredAgentFor } from './node-vendor.js';
 import { nodeCompactAtTokens, COMPACT_AT_TOKENS } from './session-compaction.js';
 import { nodeHelpers, HELPERS } from './declared-helpers.js';
+import { nodeInjectedTools, INJECTED_TOOLS } from './injected-tools.js';
 import { nodeLessonsDeclaration, declaredLessonsBlock, LESSONS } from './declared-lessons.js';
 import { dispatchSubgraph } from './sub-graph-executor.js';
 import { runCollaboration } from './collaboration.js';
@@ -814,6 +815,8 @@ export class WorkflowGraph {
       // same way: shown on the deployed graph, a malformed one fails the sync.
       const helpers = nodeHelpers(node?.config, nodeId);
       if (helpers) config[HELPERS] = helpers;
+      const injectedTools = nodeInjectedTools(node?.config, nodeId);
+      if (injectedTools) config[INJECTED_TOOLS] = injectedTools;
       // The node's declared lessons (declared-lessons.ts — the one reader): on
       // the serialized config so the deployed graph shows it, and a malformed
       // declaration fails the template sync instead of a run.
@@ -1860,9 +1863,12 @@ export class WorkflowGraph {
       // …and its DECLARED helpers (declared-helpers.ts — the one reader): agents
       // with their own instructions that its model may start. Undeclared → no key.
       const helpers = nodeHelpers(node.config, currentNode);
+      // …and which of the host's tools its calls get (injected-tools.ts). Undeclared → no key.
+      const injectedTools = nodeInjectedTools(node.config, currentNode);
       const declaredInvokeOpts = {
         ...(compactAtTokens === null ? {} : { [COMPACT_AT_TOKENS]: compactAtTokens }),
         ...(helpers ? { [HELPERS]: helpers } : {}),
+        ...(injectedTools ? { [INJECTED_TOOLS]: injectedTools } : {}),
       };
       // The node's DECLARED lessons (declared-lessons.ts): read once for this
       // node's execution through the host's reader, then added after the
@@ -1895,7 +1901,7 @@ export class WorkflowGraph {
         const nodePrompt = lessonsBlock ? `${prompt}\n\n${lessonsBlock}` : prompt;
         const strategyPromise = rawInvokeAgent(isChatCall ? `${nodePrompt}\n${renderChatTurn(chatTurn as any)}${fileBlock}${hostNote}` : nodePrompt, ctx, {
           ...skillInvokeOpts,    // skill defaults (e.g. session)
-          ...declaredInvokeOpts,  // the node's own declarations (compactAtTokens, helpers)
+          ...declaredInvokeOpts,  // the node's own declarations (compactAtTokens, helpers, injectedTools)
           ...opts,                // caller-explicit overrides
           ...(isChatCall ? { schema: undefined, [CHAT_CALL]: true } : {}),
           // Premium processing belongs only to the declared chat answer.

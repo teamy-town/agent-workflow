@@ -17,6 +17,7 @@ import { logger } from './logger.js';
 import { getSkill, skillEnabledForAgent, skillPromptText, searchedSkillIds, withEveryModelStepSkills } from './skill-registry.js';
 import { currentRunEffort, currentEffortCeiling } from './exec-context.js';
 import { hostFactsFor } from './host-facts.js';
+import { readInjectedTools } from './injected-tools.js';
 import { runDeadlineSentence } from './run-deadline.js';
 import { unansweredLinesBlock } from './unanswered-lines.js';
 import { unavailableToolsBlock } from './unavailable-tools.js';
@@ -652,13 +653,15 @@ export async function invokeAgent(prompt, context: any = {}, options: any = {}) 
 
   // WHAT THE HOST KNOWS ABOUT THIS RUN (host-facts.ts): its parts, in order,
   // and the options it sets for this call; nothing when no host registered one.
-  const host = await hostFactsFor({ nodeName: options.nodeName, workspace: finalOptions.workspace, strategy, repositoryRoots: options.repositoryRoots, state: stateView });
+  const injectedTools = readInjectedTools(finalOptions.injectedTools, `Node${options.nodeName ? ` '${options.nodeName}'` : ''} call option injectedTools`);
+  const host = await hostFactsFor({ nodeName: options.nodeName, workspace: finalOptions.workspace, strategy, repositoryRoots: options.repositoryRoots, state: stateView, injectedTools });
   for (const p of host.parts) add(p.key, `\n\n${p.text}`);
   // The host's LEAD text opens the call (placeStandingPrompt): the system prompt of a strategy that takes one, else the
   // front of the prompt — so every call of the run's agents opens with the same bytes.
   const lead = host.lead.map((p) => ({ key: p.key, text: `${p.text}\n\n` }));
   for (const line of host.log) logger.info(`[workflow] ${line}`);
-  Object.assign(finalOptions, host.options);
+  // The host's options are defaults: one the node or the call set explicitly stays as set.
+  for (const [key, value] of Object.entries(host.options)) if (options[key] === undefined) finalOptions[key] = value;
 
   // WHEN THIS RUN IS STOPPED — one sentence, every model node, every vendor
   // (run-deadline.ts; core's invokeAgent appends the same). '' when the run has

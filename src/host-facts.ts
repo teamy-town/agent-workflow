@@ -3,11 +3,14 @@
  * the engine's to read or word. The host registers one provider; invokeAgent
  * asks it once per model call and adds the parts it returns, in order, after
  * the node's own facts, merges its `options` into the strategy call, and logs
- * its `log` lines. No provider: nothing is added.
+ * its `log` lines — an option the call itself set keeps the call's value. No
+ * provider: nothing is added.
  *
  * The registry lives on globalThis (same reason as strategy-registry.ts): a
  * process can load this package more than once.
  */
+
+import type { InjectedTools } from './injected-tools.js';
 
 export interface HostFactsRequest {
   nodeName?: string;
@@ -19,6 +22,8 @@ export interface HostFactsRequest {
   repositoryRoots?: unknown;
   /** The run state this call was made with (read-only snapshot). */
   state?: Readonly<Record<string, unknown>>;
+  /** Which of the host's tools this call gets (injected-tools.ts); null = all. */
+  injectedTools?: InjectedTools | null;
 }
 
 export interface HostFacts {
