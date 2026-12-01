@@ -110,7 +110,10 @@ describe('a chat turn', () => {
     const invokeAgent = vi.fn(async (prompt, _ctx, opts) => { calls.push({ prompt, opts }); return 'ok'; });
     await chatGraph(invokeAgent).run({}, { chat: { message: 'what is next?' } });
     expect(calls[0].prompt).toMatch(/they watch one live line under their message/);
-    expect(calls[0].prompt).toMatch(/A sentence you write just before a\ntool call, saying what you are about to do, is what that line shows them/);
+    expect(calls[0].prompt).toMatch(/When you call a tool, they watch one live line under their message: a sentence you write just before the\ncall, saying what you are about to do, is what that line shows them/);
+    // The line describes tool calls, not an assumed ongoing job: worded as "while you work", a question about
+    // whether the agent could do something was read as the request to do it.
+    expect(calls[0].prompt).not.toMatch(/While you work/);
     // …and only on a chat turn.
     const plain: any[] = [];
     await chatGraph(vi.fn(async (prompt) => { plain.push(prompt); return { raw: '{}', structured: {} }; })).run({}, {});
