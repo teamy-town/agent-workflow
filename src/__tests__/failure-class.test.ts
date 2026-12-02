@@ -95,6 +95,32 @@ describe('a CONCLUSIVE kind outranks the text', () => {
   });
 });
 
+describe('a USAGE CAP is never waited out, whatever its kind', () => {
+  const capped = [
+    "API Error: Request rejected (429) · This request would exceed your account's monthly spend limit. Please try again later.",
+    'Claude AI usage limit reached|1796210000',
+    "You've hit your usage limit. Upgrade to Pro or try again at 7:46 PM.",
+    'Your credit balance is too low to access the Anthropic API.',
+    'insufficient_quota: You exceeded your current quota, please check your plan and billing details.',
+  ];
+  it.each(capped)('%s → deterministic, no retry budget spent', (text) => {
+    const err: any = new Error(formatProviderError({ kind: 'rate_limit', status: 429, text }));
+    err.providerErrorKind = 'rate_limit';
+    err.providerErrorStatus = 429;
+    err.providerErrorText = text;
+    expect(classifyFailure(err)).toBe('deterministic');
+    expect(classifyFailure(`Node 'chat' failed after 1 attempt(s): ${err.message}`)).toBe('deterministic');
+    expect(createAttemptBudget(0, { env: {} }).next(err).retry).toBe(false);
+  });
+
+  it('a per-minute rate limit is still waited out', () => {
+    const text = 'Rate limit reached for requests: number of request tokens has exceeded your per-minute rate limit';
+    const err: any = new Error(formatProviderError({ kind: 'rate_limit', status: 429, text }));
+    err.providerErrorKind = 'rate_limit';
+    expect(classifyFailure(err)).toBe('transient');
+  });
+});
+
 describe('THE 42b920ae CASE — kind `unknown`, reason in the text', () => {
   const message = formatProviderError({
     kind: 'unknown',

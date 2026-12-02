@@ -140,6 +140,27 @@ export const TRANSIENT_MESSAGE_PATTERNS: readonly RegExp[] = Object.freeze([
 ]);
 
 /**
+ * USAGE CAPS — the account has used up what it may spend or use (a monthly
+ * spend limit, a plan's usage window, no credit left). Providers send these as
+ * HTTP 429 with the `rate_limit` kind, but the cap lasts hours to a month, so
+ * waiting minutes and retrying only delays telling the person.
+ */
+export const USAGE_CAP_MESSAGE_PATTERNS: readonly RegExp[] = Object.freeze([
+  /\bspend(?:ing)? limit\b/i,
+  /\busage limit\b/i,
+  /\bhit your (?:usage )?limit\b/i,
+  /\bcredit balance is too low\b/i,
+  /\binsufficient_quota\b/i,
+  /\bexceeded your current quota\b/i,
+]);
+
+/** Does this failure say the account's spend or usage cap is reached? */
+export function isUsageCapFailure(x: unknown): boolean {
+  const text = reasonText(x);
+  return !!text && USAGE_CAP_MESSAGE_PATTERNS.some((re) => re.test(text));
+}
+
+/**
  * Failures that must NEVER be retried no matter what else matches: a run the
  * operator stopped, or a run the engine aborted. Retrying a cancellation is
  * both wrong and billable.
@@ -231,6 +252,7 @@ export function providerErrorStatusOf(x: unknown): number | null {
  *
  * ORDER IS THE DESIGN:
  *   1. cancellation  → deterministic, always, first. Never bill a stop twice.
+ *      A usage cap (USAGE_CAP_MESSAGE_PATTERNS) → deterministic, whatever its kind.
  *   2. conclusive provider kind → final. A conclusive kind OUTRANKS the text,
  *      so an auth failure that mentions a timeout is not retried.
  *   3. provider HTTP status (429 / 5xx) → transient. Structured, unambiguous.
@@ -242,6 +264,7 @@ export function classifyFailure(x: unknown): FailureClass {
   if (!text) return 'deterministic';
 
   for (const re of CANCELLATION_PATTERNS) if (re.test(text)) return 'deterministic';
+  if (isUsageCapFailure(x)) return 'deterministic';
 
   const kind = providerErrorKindOf(x);
   if (kind) {
