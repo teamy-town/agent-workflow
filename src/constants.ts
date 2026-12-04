@@ -43,11 +43,9 @@ export const EVENTS_FILE = 'events.json';
  * /workflows/{uuid}/integrations/status feed.
  */
 export const NO_INTEGRATION_TOGGLEABLE_SKILL_IDS = Object.freeze([
-  // Literal ids ('codebase-memory' = SKILL_IDS.CODEBASE_MEMORY,
-  // 'code-scan' = SKILL_IDS.CODE_SCAN). Kept as strings so the engine stays
+  // Literal ids ('code-scan' = SKILL_IDS.CODE_SCAN). Kept as strings so the engine stays
   // decoupled from the id map (no @zibby/skill-ids dep here). Phase 2 replaces
   // this list with skill.meta.toggleable — see the strategy doc.
-  'codebase-memory',
   'code-scan',
   'artifact',
 ]);
