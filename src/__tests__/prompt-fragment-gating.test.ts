@@ -108,3 +108,28 @@ describe('promptFragment follows the MOUNT (inProcessOnly skills)', () => {
     expect(captured).toContain('Code scan');
   });
 });
+
+describe('a skill switched off for this agent is not described (it follows the tool mount)', () => {
+  beforeEach(() => {
+    registerSkill({
+      id: 'device-kit',
+      meta: { toggleable: true },
+      intro: '## Device kit\nIts tools are found with the tool search.',
+      promptFragment: '## Device kit\nFull page.',
+      resolve: () => null, tools: [],
+    } as any);
+  });
+  afterEach(() => { delete process.env.WORKFLOW_ENABLED_INTEGRATIONS; });
+
+  it('A/B: switched on (no list, or listed) its intro is said; left out of the list, neither intro nor page', async () => {
+    const o = { skills: ['device-kit', 'code-scan'], searchSkills: ['device-kit'], model: 'test-model' };
+    await invokeAgent('B', ctx, { ...o });
+    expect(captured).toContain('## Device kit');
+    process.env.WORKFLOW_ENABLED_INTEGRATIONS = 'device-kit';
+    await invokeAgent('B', ctx, { ...o });
+    expect(captured).toContain('## Device kit');
+    process.env.WORKFLOW_ENABLED_INTEGRATIONS = 'github';
+    await invokeAgent('B', ctx, { ...o });
+    expect(captured).not.toContain('Device kit');
+  });
+});

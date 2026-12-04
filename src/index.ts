@@ -109,7 +109,7 @@ export { STANDING_PROMPT, placeStandingPrompt } from './standing-prompt.js';
 export type { PromptPart } from './standing-prompt.js';
 
 // Skill registry
-export { registerSkill, getSkill, getSkillSource, hasSkill, getAllSkills, listSkillIds, clearSkills, skillEnabledForAgent, skillFragmentText, skillIntro, skillPromptText, searchedSkillIds, skillToolGuide, withToolGuide, everyModelStepSkillIds, withEveryModelStepSkills } from './skill-registry.js';
+export { registerSkill, declareSkillMeta, getSkill, getSkillSource, hasSkill, getAllSkills, listSkillIds, clearSkills, skillEnabledForAgent, skillFragmentText, skillIntro, skillPromptText, searchedSkillIds, skillToolGuide, withToolGuide, everyModelStepSkillIds, withEveryModelStepSkills } from './skill-registry.js';
 
 // Tool resolution
 export { resolveNodeTools, getResolvedToolDefinitions, NODE_DEFAULT_TOOLS } from './tool-resolver.js';

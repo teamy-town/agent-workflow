@@ -45,6 +45,27 @@ const _registry = globalThis[REGISTRY_KEY];
 // in _registry but ABSENT here was registered by an untagged (first-party)
 // caller — i.e. `source === undefined` (trusted).
 const _sources = globalThis[SOURCES_KEY];
+// id -> toggle metadata declared by the package that owns the id (declareSkillMeta).
+const META_KEY = Symbol.for('agent-workflow.skills.meta');
+if (!globalThis[META_KEY]) {
+  globalThis[META_KEY] = new Map();
+}
+const _declaredMeta = globalThis[META_KEY];
+
+/**
+ * Toggle metadata (`{ toggleable, ... }`) declared once per id by the package
+ * that owns the ids. Every registration of a declared id carries it — an id
+ * registered before or after, by whichever object — so a second registration
+ * of a bare object cannot drop the switch skillEnabledForAgent reads.
+ */
+export function declareSkillMeta(byId) {
+  for (const [id, meta] of Object.entries(byId || {})) {
+    if (!meta || typeof meta !== 'object') continue;
+    _declaredMeta.set(id, meta);
+    const skill = _registry.get(id);
+    if (skill) _registry.set(id, Object.freeze({ ...skill, meta }));
+  }
+}
 
 /** One permission decision for both skill preparation and MCP attachment. */
 export function skillEnabledForAgent(skill, id, allowRaw = process.env.WORKFLOW_ENABLED_INTEGRATIONS) {
@@ -196,7 +217,7 @@ export function registerSkill(skill, opts: any = {}) {
     }
   }
 
-  _registry.set(id, Object.freeze({ ...skill }));
+  _registry.set(id, Object.freeze(_declaredMeta.has(id) ? { ...skill, meta: _declaredMeta.get(id) } : { ...skill }));
   if (source === undefined) _sources.delete(id);
   else _sources.set(id, source);
 }

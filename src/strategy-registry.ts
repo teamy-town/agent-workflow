@@ -573,7 +573,9 @@ export async function invokeAgent(prompt, context: any = {}, options: any = {}) 
         }
       }
     }
-    const isAvailable = (skill: any) => {
+    // A skill switched off for this agent (skillEnabledForAgent) is not described: its tools are not mounted.
+    const isAvailable = (skill: any, id: string) => {
+      if (!skillEnabledForAgent(skill, id)) return false;
       const need = skill && skill.requiresIntegration;
       if (!need) return true;                 // no integration → always on
       if (!connected) return true;            // unknown → fail open
@@ -599,7 +601,7 @@ export async function invokeAgent(prompt, context: any = {}, options: any = {}) 
     const fragments = skills
       .map(id => {
         const skill = getSkill(id);
-        if (!isAvailable(skill)) return null;
+        if (!isAvailable(skill, id)) return null;
         if (!isMounted(skill)) return null;
         const text = skill ? skillPromptText(skill, { searched: searched.has(id) }) : '';
         return text ? { id, text } : null;
