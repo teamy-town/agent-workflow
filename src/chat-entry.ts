@@ -48,7 +48,6 @@ export const CHAT_CALL = 'chatCall';
 export const CHAT_MESSAGE_MAX = 16000;
 export const CHAT_CONVERSATION_MAX_ITEMS = 40;
 export const CHAT_CONVERSATION_MAX_CHARS = 24000;
-export const CHAT_ATTACHMENTS_MAX = 4;
 export const CHAT_ATTACHMENT_REF_MAX = 200;
 
 export interface ChatLine { role: 'person' | 'agent'; text: string }
@@ -91,8 +90,9 @@ export function normalizeChatTurn(raw: any): ChatTurn | null {
     kept.unshift(lines[i]);
   }
   const attachments: ChatAttachment[] = [];
-  if (raw.attachments !== undefined && (!Array.isArray(raw.attachments) || raw.attachments.length > CHAT_ATTACHMENTS_MAX)) {
-    throw new Error(`chat.attachments must be a list of at most ${CHAT_ATTACHMENTS_MAX} attached files`);
+  // No count limit: the host bounds what a person may attach, and its reader reports a file it cannot open instead of failing the turn.
+  if (raw.attachments !== undefined && !Array.isArray(raw.attachments)) {
+    throw new Error('chat.attachments must be a list of attached files');
   }
   // The id is OPAQUE to the engine: only the host's attachment reader
   // (chat-attachments.ts) knows what it names and how to open it.

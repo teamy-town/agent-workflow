@@ -41,7 +41,8 @@ describe('chat attachment references', () => {
     expect(normalizeChatTurn({ message: 'Look at this', attachments: [ref] })?.attachments).toEqual([ref]);
     expect(normalizeChatTurn({ message: 'Look', attachments: [{ id: ' a/b:c ', name: ' x.pdf ' }] })?.attachments)
       .toEqual([{ id: 'a/b:c', name: 'x.pdf' }]);
-    expect(() => normalizeChatTurn({ message: 'Look', attachments: Array(5).fill(ref) })).toThrow(/at most 4/);
+    expect(normalizeChatTurn({ message: 'Look', attachments: Array(12).fill(ref) })?.attachments).toHaveLength(12);
+    expect(() => normalizeChatTurn({ message: 'Look', attachments: ref })).toThrow(/must be a list/);
     expect(() => normalizeChatTurn({ message: 'Look', attachments: [{ id: 'x'.repeat(201), name: 'a' }] })).toThrow(/invalid attachment reference/);
     expect(() => normalizeChatTurn({ message: 'Look', attachments: [{ id: 'x', name: '  ' }] })).toThrow(/invalid attachment reference/);
   });
