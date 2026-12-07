@@ -278,6 +278,13 @@ export async function dispatchSubgraph(workflowName, options: any = {}) {
   const title = typeof options.title === 'string' ? options.title.trim().slice(0, 200) : '';
   // ── Hand-off: what it says to the child as it hands the work over, same door ─
   const handoff = typeof options.handoff === 'string' ? options.handoff.trim().slice(0, 400) : '';
+  // ── A run of that workflow already working, named to take this start in; async only (it returns no result here) ─
+  const toRun = typeof options.toRun === 'string' ? options.toRun.trim() : '';
+  if (toRun && !options.async) {
+    const e: any = new Error(`dispatchSubgraph('${workflowName}'): toRun needs async — a running run returns its own result, not this call's`);
+    e.code = 'INVALID_TO_RUN';
+    throw e;
+  }
 
   // ── Session: the work item the CHILD's model sessions belong to ─────────
   // `{ scope, continue }` — `scope` names the work item (a ticket, a thread),
@@ -427,6 +434,7 @@ export async function dispatchSubgraph(workflowName, options: any = {}) {
     ...(title ? { title } : {}),
     ...(handoff ? { handoff } : {}),
     ...(session ? { session } : {}),
+    ...(toRun ? { toRun } : {}),
   };
 
   logger.info(`[sub-graph] dispatching '${workflowName}' (${options.async ? 'async' : 'sync'}) from parent ${parentExecutionId || '<none>'}${effort ? ` at effort ${effort}` : ''}`);
