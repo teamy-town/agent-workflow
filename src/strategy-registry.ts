@@ -146,8 +146,7 @@ export const RUN_INSTRUCTIONS_HEADING = 'INSTRUCTIONS FOR THIS RUN';
 
 /** The block a node's run instructions are rendered in — one rendering for every invoke path. PURE. */
 export function runInstructionsBlock(text: string): string {
-  const rule = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
-  return `${rule}\n${RUN_INSTRUCTIONS_HEADING}\n${rule}\n\n${text}`;
+  return `${RUN_INSTRUCTIONS_HEADING}\n${text}`;
 }
 
 /**
