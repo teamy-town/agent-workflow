@@ -44,6 +44,8 @@ export const CHAT_ENTRY_FLAG = 'chatEntry';
  * tool stays reachable, and every other call is byte-identical.
  */
 export const CHAT_CALL = 'chatCall';
+/** The node's declared `chatReply`: how its chat replies should read. The host words it (host-facts.ts `chat`). */
+export const CHAT_REPLY = 'chatReply';
 
 export const CHAT_MESSAGE_MAX = 16000;
 export const CHAT_CONVERSATION_MAX_ITEMS = 40;
@@ -108,15 +110,6 @@ export function normalizeChatTurn(raw: any): ChatTurn | null {
 }
 
 /**
- * How a reply in a chat reads: like a coworker, short and to the point.
- * Without it every directly-chatted agent answered with a
- * report — headings and numbered lists — for a one-line question. Exported so
- * the chat-path eval can A/B exactly this text.
- */
-export const CHAT_REPLY_TASTE =
-  'This is a chat, so reply the way a sharp coworker would: straight to the point, a few short sentences in plain words, the answer first — not a report with headings and sections. Use a list only when what you are saying really is a list of steps or options.';
-
-/**
  * What the conversation in a chat turn is: its LATEST lines — a host bounds what
  * it sends, and so does normalizeChatTurn — while the run history every model
  * step has reads what was said before them (each earlier chat turn, with the
@@ -164,8 +157,14 @@ export function renderChatTurn(chat: ChatTurn): string {
     '',
     'Your reply is exactly what they will read, so write it to them in plain words. In this conversation',
     'you answer in plain text: any instruction above to answer with a schema or a fixed format does not apply.',
-    CHAT_REPLY_TASTE,
   ].join('\n');
+}
+
+/** What a host is told about a call that answers a person (host-facts.ts `chat`); null for any other call. */
+export function chatFacts(options: any): { reply?: string } | null {
+  if (options?.[CHAT_CALL] !== true) return null;
+  const reply = typeof options[CHAT_REPLY] === 'string' ? options[CHAT_REPLY].trim() : '';
+  return reply ? { reply } : {};
 }
 
 /** The text of a model call's result, whatever shape the strategy returned. */

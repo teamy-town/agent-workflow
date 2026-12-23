@@ -24,6 +24,8 @@ export interface HostFactsRequest {
   state?: Readonly<Record<string, unknown>>;
   /** Which of the host's tools this call gets (injected-tools.ts); null = all. */
   injectedTools?: InjectedTools | null;
+  /** Set when this call answers a person in a chat; `reply` is the node's declared `chatReply`, if any. */
+  chat?: { reply?: string } | null;
 }
 
 export interface HostFacts {

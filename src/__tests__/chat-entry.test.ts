@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { WorkflowGraph } from '../graph.js';
-import { normalizeChatTurn, renderChatTurn, CHAT_CONVERSATION_MAX_CHARS, CHAT_REPLY_TASTE, CHAT_CALL, CHAT_EARLIER_LINES } from '../chat-entry.js';
+import { normalizeChatTurn, renderChatTurn, CHAT_CONVERSATION_MAX_CHARS, chatFacts, CHAT_CALL, CHAT_EARLIER_LINES } from '../chat-entry.js';
 
 function chatGraph(invokeAgent, { declare = true } = {}) {
   const graph = new WorkflowGraph({ invokeAgent });
@@ -244,11 +244,13 @@ describe('normalizeChatTurn / renderChatTurn', () => {
     expect(renderChatTurn({ message: 'hello', conversation: [] })).not.toContain(CHAT_EARLIER_LINES);
   });
 
-  it('tells every chatted agent a chat reply reads like a coworker, not a report', () => {
+  it('says nothing about how a reply should read: the host is told the call is a chat and what the node declared', () => {
     const block = renderChatTurn({ message: 'hello', conversation: [] });
-    expect(block).toContain(CHAT_REPLY_TASTE);
-    expect(CHAT_REPLY_TASTE).toMatch(/coworker/);
     expect(block).toContain('they watch one live line');
+    expect(block).not.toMatch(/coworker|short sentences/);
+    expect(chatFacts({ [CHAT_CALL]: true, chatReply: ' In a line. ' })).toEqual({ reply: 'In a line.' });
+    expect(chatFacts({ [CHAT_CALL]: true })).toEqual({});
+    expect(chatFacts({ chatReply: 'In a line.' })).toBeNull();
   });
 
   it('null when the run is not a chat turn; a throw on a malformed one', () => {

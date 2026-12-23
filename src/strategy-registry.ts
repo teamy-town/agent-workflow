@@ -17,6 +17,7 @@ import { logger } from './logger.js';
 import { getSkill, skillEnabledForAgent, skillPromptText, searchedSkillIds, withEveryModelStepSkills } from './skill-registry.js';
 import { currentRunEffort, currentEffortCeiling } from './exec-context.js';
 import { hostFactsFor } from './host-facts.js';
+import { chatFacts } from './chat-entry.js';
 import { readInjectedTools } from './injected-tools.js';
 import { runDeadlineSentence } from './run-deadline.js';
 import { unansweredLinesBlock } from './unanswered-lines.js';
@@ -655,7 +656,8 @@ export async function invokeAgent(prompt, context: any = {}, options: any = {}) 
   // WHAT THE HOST KNOWS ABOUT THIS RUN (host-facts.ts): its parts, in order,
   // and the options it sets for this call; nothing when no host registered one.
   const injectedTools = readInjectedTools(finalOptions.injectedTools, `Node${options.nodeName ? ` '${options.nodeName}'` : ''} call option injectedTools`);
-  const host = await hostFactsFor({ nodeName: options.nodeName, workspace: finalOptions.workspace, strategy, repositoryRoots: options.repositoryRoots, state: stateView, injectedTools });
+  const host = await hostFactsFor({ nodeName: options.nodeName, workspace: finalOptions.workspace, strategy, repositoryRoots: options.repositoryRoots, state: stateView, injectedTools,
+    chat: chatFacts(options) });
   for (const p of host.parts) add(p.key, `\n\n${p.text}`);
   // The host's LEAD text opens the call (placeStandingPrompt): the system prompt of a strategy that takes one, else the
   // front of the prompt — so every call of the run's agents opens with the same bytes.

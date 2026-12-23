@@ -40,7 +40,7 @@ import {
 import { timeline } from './timeline.js';
 import { markStartup } from './startup-marks.js';
 import {
-  CHAT_ENTRY_FLAG, CHAT_CALL, declaresChatEntry, chatEntryProblems, normalizeChatTurn, renderChatTurn, chatReplyText,
+  CHAT_ENTRY_FLAG, CHAT_CALL, CHAT_REPLY, declaresChatEntry, chatEntryProblems, normalizeChatTurn, renderChatTurn, chatReplyText,
 } from './chat-entry.js';
 import { chatAttachmentsUnreadable, resolveChatAttachments } from './chat-attachments.js';
 import { runStopAt, RUN_FINALIZE_GRACE_MS } from './run-deadline.js';
@@ -1903,7 +1903,7 @@ export class WorkflowGraph {
           ...skillInvokeOpts,    // skill defaults (e.g. session)
           ...declaredInvokeOpts,  // the node's own declarations (compactAtTokens, helpers, injectedTools)
           ...opts,                // caller-explicit overrides
-          ...(isChatCall ? { schema: undefined, [CHAT_CALL]: true } : {}),
+          ...(isChatCall ? { schema: undefined, [CHAT_CALL]: true, [CHAT_REPLY]: node.config?.[CHAT_REPLY] } : {}),
           // Premium processing belongs only to the declared chat answer.
           // Standard (null) must also replace an older explicit Fast option.
           ...(isChatCall && Object.prototype.hasOwnProperty.call(allNodeConfigs[currentNode] || {}, 'serviceTier')
