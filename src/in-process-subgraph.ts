@@ -327,7 +327,7 @@ function openInProcessConnection() {
  * other than those we fall back (the backend may be running an older
  * version that doesn't expose the endpoint yet).
  */
-async function callBegin({ connection, body }: any) {
+async function callBegin({ connection, body, host }: any) {
   // BOUNDED, and it matters MORE here than on the HTTP path it falls back to:
   // in-process is the DEFAULT for a sync dispatch, so this call runs FIRST. An
   // unbounded hang here never reaches the HTTP trigger at all, and bounding
@@ -337,7 +337,7 @@ async function callBegin({ connection, body }: any) {
   const dl = deadlineFor('SUBGRAPH_TRIGGER_TIMEOUT_MS', SUBGRAPH_TRIGGER_TIMEOUT_MS);
   let resp;
   try {
-    resp = await connection.send({ call: 'begin', body, signal: dl.signal });
+    resp = await connection.send({ call: 'begin', body, ...(host === undefined ? {} : { host }), signal: dl.signal });
   } catch (netErr) {
     // A timeout lands in the SAME fail-soft outcome a transport error always
     // did — `SubgraphFallback` means "in-process could not start, use HTTP" —
@@ -591,6 +591,7 @@ export async function runInProcessSubgraph(workflowName, options: any = {}) {
   logger.debug(`[in-process subgraph] begin '${workflowName}' parent=${parentCtx.executionId || '<root>'}`);
   const begin = await callBegin({
     connection,
+    host: options.host,
     body: {
       parentExecutionId: parentCtx.executionId,
       // WHICH LINE this child goes out on — the node this dispatch is made

@@ -41,6 +41,8 @@ export interface ChildRunCall {
   workflow?: string;
   jobId?: string;
   body?: any;
+  /** The caller's `options.host` on begin/trigger, for the transport alone: the engine never reads it. */
+  host?: unknown;
   signal: AbortSignal;
 }
 

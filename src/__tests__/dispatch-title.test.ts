@@ -5,6 +5,7 @@
  * HTTP trigger and the in-process begin.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { getChildRunTransport, registerChildRunTransport } from '../child-run-transport.js';
 import { dispatchSubgraph } from '../sub-graph-executor.js';
 import { runInProcessSubgraph } from '../in-process-subgraph.js';
 import * as registry from '../subgraph-registry.js';
@@ -90,6 +91,20 @@ describe('dispatchSubgraph — handoff on the HTTP trigger', () => {
     expect(body.handoff).toBe('Ivy, the login redirect loops after SSO — can you take it?');
     expect(body.title).toBe('Fix the redirect');
     expect(body.input).toEqual({ instruction: 'x' });
+  });
+
+  it('hands the caller\'s `host` value to the transport as it is, and never puts it in the request itself', async () => {
+    const host = { anything: ['the', 'host', 'understands'] };
+    const sent: any[] = [];
+    const previous = getChildRunTransport();
+    registerChildRunTransport({ open: () => ({ send: async (call: any) => { sent.push(call); return json({ data: { jobId: 'j1' } }); } }) });
+    try {
+      await dispatchSubgraph('developer', { input: {}, async: true, host });
+      await dispatchSubgraph('developer', { input: {}, async: true });
+    } finally { registerChildRunTransport(previous); }
+    expect(sent[0].host).toBe(host);
+    expect(JSON.stringify(sent[0].body)).not.toContain('understands');
+    expect('host' in sent[1]).toBe(false);
   });
 
   it('omits the field when there is no handoff, or it is not text', async () => {

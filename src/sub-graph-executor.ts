@@ -218,6 +218,9 @@ function resolvedDispatch(executionId, finalState, output, includeExecutionMetad
  *   sentence in its own words. Recorded on the child's execution row beside
  *   the title, for people watching the hand-off (the platform owns its length
  *   and shape); like the title, it never reaches the child's input.
+ * @param {unknown} [options.host]
+ *   Anything the caller wants the registered transport to see with this start. Handed to it as it is; the engine
+ *   never reads it.
  * @param {{scope: string, continue?: boolean}} [options.session]
  *   The work item the CHILD's model sessions belong to (e.g. a ticket's
  *   canonical id). The platform keeps each (agent, work item)'s native
@@ -376,6 +379,7 @@ export async function dispatchSubgraph(workflowName, options: any = {}) {
         ...(effort ? { effort } : {}),
         ...(title ? { title } : {}),
         ...(handoff ? { handoff } : {}),
+        ...(options.host === undefined ? {} : { host: options.host }),
       });
       const extracted = resolvedDispatch(
         executionId, finalState, options.output, options.includeExecutionMetadata === true,
@@ -448,6 +452,7 @@ export async function dispatchSubgraph(workflowName, options: any = {}) {
       call: 'trigger',
       workflow: workflowName,
       body,
+      ...(options.host === undefined ? {} : { host: options.host }),
       signal: triggerDl.signal,
     }), triggerDl.signal);
   } catch (err: any) {
