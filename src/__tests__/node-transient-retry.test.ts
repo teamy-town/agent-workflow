@@ -33,7 +33,9 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { WorkflowGraph } from '../graph.js';
-import { formatProviderError } from '../failure-class.js';
+import {
+  createAttemptBudget, formatProviderError, MAX_TRANSIENT_RETRIES_IN_ALL, TRANSIENT_REFILL_AFTER_MS,
+} from '../failure-class.js';
 
 const out = z.object({ done: z.boolean() });
 
@@ -200,5 +202,42 @@ describe('transient retry, on the real engine', () => {
     graph.setEntryPoint('work');
     await graph.run(null, { agentType: 'claude', cwd }).catch(() => {});
     expect(runs).toBe(1);
+  });
+
+  const cutAfterWork = (workedMs: number) => Object.assign(
+    providerFailure('server_error', 'API Error: Connection lost mid-response.'), { workedMs },
+  );
+
+  it('⑩ a long node cut three times, working well in between, still finishes', async () => {
+    const r = await run({ failTimes: 3, makeError: () => cutAfterWork(TRANSIENT_REFILL_AFTER_MS) });
+    expect(r.error).toBeNull();
+    expect(r.runs).toBe(4);
+  });
+
+  it('⑪ cuts with too little work in between still end the node', async () => {
+    const r = await run({ failTimes: 99, makeError: () => cutAfterWork(TRANSIENT_REFILL_AFTER_MS - 1) });
+    expect(r.runs).toBe(3);
+  });
+
+  it('⑫ refills are bounded, and the error counts every attempt', async () => {
+    const r = await run({ failTimes: 99, makeError: () => cutAfterWork(TRANSIENT_REFILL_AFTER_MS) });
+    expect(r.runs).toBe(1 + MAX_TRANSIENT_RETRIES_IN_ALL);
+    expect(r.error.message).toContain(`failed after ${1 + MAX_TRANSIENT_RETRIES_IN_ALL} attempt(s)`);
+  });
+
+  it('⑬ work done never makes a bug retryable, nor turns the knob back on', () => {
+    const bug = Object.assign(new Error('boom'), { workedMs: TRANSIENT_REFILL_AFTER_MS });
+    expect(createAttemptBudget(0).next(bug).retry).toBe(false);
+    const off = createAttemptBudget(0, { env: { AGENT_TRANSIENT_RETRIES: '0' } });
+    expect(off.next(cutAfterWork(TRANSIENT_REFILL_AFTER_MS)).retry).toBe(false);
+  });
+
+  it('⑭ peek and next agree after a refill', () => {
+    const budget = createAttemptBudget(0, { env: { AGENT_TRANSIENT_RETRIES: '1' } });
+    expect(budget.next(cutAfterWork(0)).retry).toBe(true);
+    expect(budget.peek(cutAfterWork(0)).retry).toBe(false);
+    expect(budget.peek(cutAfterWork(TRANSIENT_REFILL_AFTER_MS)).retry).toBe(true);
+    expect(budget.next(cutAfterWork(TRANSIENT_REFILL_AFTER_MS)).retry).toBe(true);
+    expect(budget.next(cutAfterWork(0)).retry).toBe(false);
   });
 });

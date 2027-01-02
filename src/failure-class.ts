@@ -312,6 +312,25 @@ export const DEFAULT_TRANSIENT_RETRIES = 2;
 export const MAX_TRANSIENT_RETRIES = 5;
 
 /**
+ * An attempt that kept completing steps for this long gets its transient
+ * retries back when it fails: the earlier bad seconds are over, and a long
+ * node must not be ended by the third one in its lifetime.
+ */
+export const TRANSIENT_REFILL_AFTER_MS = 10 * 60_000;
+/** Most transient retries one node makes in all, refills included: a run may have no deadline to end them. */
+export const MAX_TRANSIENT_RETRIES_IN_ALL = 10;
+
+/**
+ * How long the failed attempt went on completing steps: start to its LAST
+ * completed step, stamped on the error by whoever ran the model. Not the time
+ * to the failure — a stalled stream spends minutes doing nothing. 0 = unknown.
+ */
+export function workedMsOf(x: unknown): number {
+  const ms = Number(x && typeof x === 'object' ? (x as any).workedMs : NaN);
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+/**
  * How many extra attempts a transient failure may buy.
  *
  * Bounded on purpose: a genuinely broken provider costs at most
@@ -416,7 +435,8 @@ export interface AttemptDecision {
  *      schema violation, with no delay. Nothing here changes that.
  *   2. `transient` — extra attempts, available ONLY when `classifyFailure` says
  *      transient. This is the new capacity, and it is why a dead stream no
- *      longer destroys a member's finished work.
+ *      longer destroys a member's finished work. Full again after an attempt
+ *      that worked TRANSIENT_REFILL_AFTER_MS, up to MAX_TRANSIENT_RETRIES_IN_ALL.
  *
  * A TRANSIENT failure gets the backoff sleep whichever budget pays for it —
  * hammering an overloaded upstream three times in 200ms is not a retry policy.
@@ -442,6 +462,7 @@ export function createAttemptBudget(
   const deadline = Number.isFinite(deadlineAtMs as number) ? (deadlineAtMs as number) : null;
   let declaredUsed = 0;
   let transientUsed = 0;
+  let transientInAll = 0;
   // One jitter draw per wait, so `peek` and `next` name the same wait.
   const jitters = new Map<string, number>();
   const jitterFor = (key: string) => () => {
@@ -459,6 +480,7 @@ export function createAttemptBudget(
   const decide = (failure: unknown): AttemptDecision => {
     const failureClass = classifyFailure(failure);
     const kind = failureClass === 'transient' ? transientKindOf(failure) : null;
+    const used = workedMsOf(failure) >= TRANSIENT_REFILL_AFTER_MS ? 0 : transientUsed;
     let decision: AttemptDecision;
     if (declaredUsed < declaredMax) {
       const index = declaredUsed + 1;
@@ -466,8 +488,9 @@ export function createAttemptBudget(
         retry: true, paidBy: 'declared', delayMs: waitFor(kind, index, `declared:${index}`),
         failureClass, index, of: declaredMax, ...(kind ? { transientKind: kind } : {}),
       };
-    } else if (kind && transientUsed < (kind === 'capacity' ? capacityMax : transientMax)) {
-      const index = transientUsed + 1;
+    } else if (kind && transientInAll < MAX_TRANSIENT_RETRIES_IN_ALL
+      && used < (kind === 'capacity' ? capacityMax : transientMax)) {
+      const index = used + 1;
       decision = {
         retry: true, paidBy: 'transient', delayMs: waitFor(kind, index, `transient:${index}`),
         failureClass, index, of: kind === 'capacity' ? capacityMax : transientMax, transientKind: kind,
@@ -485,14 +508,14 @@ export function createAttemptBudget(
   };
 
   return {
-    get attemptsMade() { return 1 + declaredUsed + transientUsed; },
+    get attemptsMade() { return 1 + declaredUsed + transientInAll; },
     get transientUsed() { return transientUsed; },
     get transientMax() { return transientMax; },
     /** Record one failure and say whether to run again. */
     next(failure: unknown): AttemptDecision {
       const decision = decide(failure);
       if (decision.paidBy === 'declared') declaredUsed += 1;
-      else if (decision.paidBy === 'transient') transientUsed += 1;
+      else if (decision.paidBy === 'transient') { transientUsed = decision.index as number; transientInAll += 1; }
       return decision;
     },
     /**
